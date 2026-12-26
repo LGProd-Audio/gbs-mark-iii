@@ -1,4 +1,4 @@
-// GBS Mark III v1.2.0 - Copyright (C) 2026 - Licence GNU GPLv3
+// GBS Mark III v1.3.0 - Copyright (C) 2026 - Licence GNU GPLv3
 #pragma once
 #include <juce_dsp/juce_dsp.h>
 #include <vector>
@@ -170,6 +170,8 @@ public:
         springs[2].prepare(fs, 43.5f * offset, 0.68f, 0.71f * offset);
         juce::dsp::ProcessSpec spec{ fs, 512, 1 };
         hpFilter.prepare(spec); lpFilter.prepare(spec); pvcTubeResonator.prepare(spec); pickupCoilRLC.prepare(spec);
+        currentFs = fs;
+        channelOffset = offset;
         hpFilter.coefficients         = juce::dsp::IIR::Coefficients<float>::makeHighPass(fs, 95.0f * offset);
         lpFilter.coefficients         = juce::dsp::IIR::Coefficients<float>::makeLowPass(fs, 4800.0f / offset);
         pvcTubeResonator.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(fs, 140.0f * offset, 4.5f, 1.35f);
@@ -179,6 +181,17 @@ public:
         for (auto& s : springs) s.reset();
         hpFilter.reset(); lpFilter.reset(); pvcTubeResonator.reset(); pickupCoilRLC.reset();
     }
+    inline void setFilterFrequencies(float lowCutHz, float highCutHz) noexcept {
+        if (std::abs(lowCutHz - lastLowCut) > 0.5f) {
+            lastLowCut = lowCutHz;
+            hpFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(currentFs, lowCutHz * channelOffset);
+        }
+        if (std::abs(highCutHz - lastHighCut) > 1.0f) {
+            lastHighCut = highCutHz;
+            lpFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowPass(currentFs, highCutHz / channelOffset);
+        }
+    }
+
     inline float processTank(float drivenInput, float decay, float damping) noexcept {
         float sum = springs[0].process(drivenInput * 0.35f, decay, damping)
                   + springs[1].process(drivenInput * 0.33f, decay * 0.98f, damping)
@@ -187,6 +200,8 @@ public:
         return lpFilter.processSample(hpFilter.processSample(pickup)) * 1.80f;
     }
 private:
+    double currentFs = 44100.0;
+    float channelOffset = 1.0f, lastLowCut = 95.0f, lastHighCut = 4800.0f;
     std::array<SingleSpringSIMD, 3> springs;
     juce::dsp::IIR::Filter<float> hpFilter, lpFilter, pvcTubeResonator, pickupCoilRLC;
 };

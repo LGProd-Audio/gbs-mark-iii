@@ -1,4 +1,4 @@
-// GBS Mark III v1.2.0 - Copyright (C) 2026 - Licence GNU GPLv3
+// GBS Mark III v1.3.0 - Copyright (C) 2026 - Licence GNU GPLv3
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include <cmath>
@@ -34,19 +34,32 @@ juce::AudioProcessorValueTreeState::ParameterLayout GBSMarkIIIProcessor::createL
         })));
 
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"LOWCUT", 1}, "Low Cut",
+        juce::NormalisableRange<float>(40.0f, 500.0f, 1.0f, 0.5f), 95.0f,
+        juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
+            return juce::String(static_cast<int>(std::round(v))) + " Hz";
+        })));
+
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"HIGHCUT", 1}, "High Cut",
+        juce::NormalisableRange<float>(1500.0f, 12000.0f, 10.0f, 0.5f), 4800.0f,
+        juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
+            return (v >= 1000.0f) ? (juce::String(v / 1000.0f, 1) + " kHz") : (juce::String(static_cast<int>(v)) + " Hz");
+        })));
+
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"NOISE", 1}, "Analog Noise",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.01f), 0.35f,
+        juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
+            if (v < 0.01f) return juce::String("OFF");
+            return juce::String(-85.0f + v * 25.0f, 0) + " dB";
+        })));
+
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{"MIX", 1}, "Dry / Wet",
         juce::NormalisableRange<float>(0.0f, 1.0f, 0.01f), 0.35f,
         juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
             return juce::String(static_cast<int>(std::round(v * 100.0f))) + " %";
-        })));
-
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(
-        juce::ParameterID{"NOISE", 1}, "Analog Noise (-65dB)",
-        juce::NormalisableRange<float>(0.0f, 1.0f, 0.01f), 0.50f,
-        juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
-            if (v < 0.01f) return juce::String("OFF");
-            float db = -85.0f + v * 25.0f; // 0.8 = -65 dB (valeur nominale hardware)
-            return juce::String(db, 0) + " dB";
         })));
 
     p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"STEREO", 1}, "Stereo Mode", true));
@@ -71,13 +84,18 @@ void GBSMarkIIIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         buffer.clear(i, 0, buffer.getNumSamples());
 
     const int numSamples = buffer.getNumSamples();
-    float drive = apvts.getRawParameterValue("DRIVE")->load();
-    float decay = apvts.getRawParameterValue("DECAY")->load();
-    float damp  = apvts.getRawParameterValue("DAMPING")->load();
-    float mix   = apvts.getRawParameterValue("MIX")->load();
-    float noise = apvts.getRawParameterValue("NOISE")->load();
-    bool stereo = apvts.getRawParameterValue("STEREO")->load() > 0.5f;
+    float drive   = apvts.getRawParameterValue("DRIVE")->load();
+    float decay   = apvts.getRawParameterValue("DECAY")->load();
+    float damp    = apvts.getRawParameterValue("DAMPING")->load();
+    float lowCut  = apvts.getRawParameterValue("LOWCUT")->load();
+    float highCut = apvts.getRawParameterValue("HIGHCUT")->load();
+    float noise   = apvts.getRawParameterValue("NOISE")->load();
+    float mix     = apvts.getRawParameterValue("MIX")->load();
+    bool stereo   = apvts.getRawParameterValue("STEREO")->load() > 0.5f;
     bool crashParam = apvts.getRawParameterValue("CRASH")->load() > 0.5f;
+
+    leftTank.setFilterFrequencies(lowCut, highCut);
+    rightTank.setFilterFrequencies(lowCut, highCut);
 
     if (crashParam && !prevCrashParamState) {
         crashSamplesRemaining = static_cast<int>(getSampleRate() * 0.025);
@@ -111,9 +129,8 @@ void GBSMarkIIIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     auto* L = buffer.getWritePointer(0);
     auto* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
     const auto* dryL = dryBuffer.getReadPointer(0);
-    const auto* dryR = buffer.getNumChannels() > 1 ? buffer.getReadPointer(1) : nullptr;
+    const auto* dryR = buffer.getNumChannels() > 1 ? dryBuffer.getReadPointer(1) : nullptr;
 
-    // Niveau de souffle NE5532 (-65 dB à 0.8) + ronflement secteur britannique 50 Hz / 100 Hz
     float noiseAmp = (noise > 0.01f) ? std::pow(10.0f, (-85.0f + noise * 25.0f) / 20.0f) : 0.0f;
     double phaseInc = (juce::MathConstants<double>::twoPi * 50.0) / getSampleRate();
 
