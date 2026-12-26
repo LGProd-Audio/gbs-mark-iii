@@ -1,0 +1,42 @@
+name: Build Windows x64 (VST3 & Standalone)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Cloner le dépôt GBS Mark III
+        uses: actions/checkout@v4
+
+      - name: Télécharger le framework JUCE (v8.0.4)
+        run: |
+          $host_url = "https://github.com"
+          $repo_path = "/juce-framework/JUCE.git"
+          git clone --depth 1 --branch 8.0.4 "$host_url$repo_path" JUCE
+
+      - name: Configurer CMake (Visual Studio 2022 x64)
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compiler VST3 et Application Standalone Windows
+        run: cmake --build build --config Release --target GBS_MarkIII_VST3 GBS_MarkIII_Standalone -j $env:NUMBER_OF_PROCESSORS
+
+      - name: Préparer le package Windows v1.2.0
+        run: |
+          New-Item -ItemType Directory -Force -Path "release_win/VST3"
+          Copy-Item -Recurse -Force "build/GBS_MarkIII_artefacts/Release/VST3/GBS Mark III.vst3" "release_win/VST3/"
+          Copy-Item -Force "build/GBS_MarkIII_artefacts/Release/Standalone/GBS Mark III.exe" "release_win/"
+          Copy-Item -Force "LICENSE" "release_win/LICENSE.txt"
+          Copy-Item -Force "README.md" "release_win/README.md"
+
+      - name: Archiver le ZIP Windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: GBS-Mark-III-v1.2.0-Windows-x64
+          path: release_win/
+          retention-days: 90
