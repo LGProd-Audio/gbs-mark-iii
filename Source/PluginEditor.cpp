@@ -4,26 +4,10 @@
 
 void VintageKnobLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h,
                                               float pos, float startAngle, float endAngle, juce::Slider&) {
-    auto bounds = juce::Rectangle<float>(x, y, w, h).reduced(14.0f);
+    auto bounds = juce::Rectangle<float>(x, y, w, h); float kScale = w / 120.0f; bounds = bounds.reduced(14.0f * kScale);
     float radius = juce::jmin(bounds.getWidth(), bounds.getHeight()) * 0.5f;
     auto centre = bounds.getCentre();
     float angle = startAngle + pos * (endAngle - startAngle);
-
-    g.setFont(juce::FontOptions(8.5f, juce::Font::bold));
-    for (int i = 0; i <= 20; ++i) {
-        float tickAngle = startAngle + (i / 20.0f) * (endAngle - startAngle);
-        bool isMajor = (i % 2 == 0);
-        float innerTick = radius + (isMajor ? 4.0f : 5.0f);
-        float outerTick = radius + (isMajor ? 10.0f : 7.5f);
-        g.setColour(juce::Colours::whitesmoke.withAlpha(isMajor ? 0.92f : 0.45f));
-        g.drawLine(centre.x + std::sin(tickAngle) * innerTick, centre.y - std::cos(tickAngle) * innerTick,
-                   centre.x + std::sin(tickAngle) * outerTick, centre.y - std::cos(tickAngle) * outerTick, isMajor ? 1.4f : 0.9f);
-        if (isMajor) {
-            float textR = radius + 16.0f;
-            g.drawText(juce::String(i / 2), static_cast<int>(centre.x + std::sin(tickAngle) * textR - 8),
-                       static_cast<int>(centre.y - std::cos(tickAngle) * textR - 6), 16, 12, juce::Justification::centred);
-        }
-    }
 
     g.setColour(juce::Colours::black.withAlpha(0.82f));
     g.fillEllipse(centre.x - radius + 3.5f, centre.y - radius + 5.5f, radius * 2.0f, radius * 2.0f);
@@ -72,6 +56,9 @@ void VintageKnobLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, i
 
 GBSMarkIIIEditor::GBSMarkIIIEditor(GBSMarkIIIProcessor& p) : AudioProcessorEditor(&p), processor(p) {
     setLookAndFeel(&vintageLnf);
+    setResizable(true, true);
+    getConstrainer()->setFixedAspectRatio(880.0 / 310.0);
+    setResizeLimits(660, 232, 1760, 620);
     setSize(880, 310);
 
     auto setupKnob = [this](juce::Slider& s) {
@@ -146,48 +133,96 @@ void GBSMarkIIIEditor::drawXLRConnector(juce::Graphics& g, float cx, float cy, f
 }
 
 void GBSMarkIIIEditor::paint(juce::Graphics& g) {
-    juce::ColourGradient bgGrad(juce::Colour(0xff1b1d22), 0.0f, 0.0f, juce::Colour(0xff101114), 0.0f, static_cast<float>(getHeight()), false);
+    const float s = getWidth() / 880.0f;
+    g.saveState();
+    g.addTransform(juce::AffineTransform::scale(s));
+    const float baseW = 880.0f;
+    const float baseH = 310.0f;
+    juce::ColourGradient bgGrad(juce::Colour(0xff1b1d22), 0.0f, 0.0f, juce::Colour(0xff101114), 0.0f, baseH, false);
     g.setGradientFill(bgGrad); g.fillAll();
-    g.setColour(juce::Colour(0xffe6e9ef)); g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(8.0f), 8.0f, 1.8f);
+    g.setColour(juce::Colour(0xffe6e9ef)); g.drawRoundedRectangle(juce::Rectangle<float>(0.0f, 0.0f, baseW, baseH).reduced(8.0f), 8.0f, 1.8f);
 
-    float screws[4][2] = { { 18.0f, 18.0f }, { getWidth() - 18.0f, 18.0f }, { 18.0f, getHeight() - 18.0f }, { getWidth() - 18.0f, getHeight() - 18.0f } };
+    float screws[4][2] = { { 18.0f, 18.0f }, { baseW - 18.0f, 18.0f }, { 18.0f, baseH - 18.0f }, { baseW - 18.0f, baseH - 18.0f } };
     for (auto& sc : screws) {
         g.setColour(juce::Colour(0xff646a75)); g.fillEllipse(sc[0] - 4.5f, sc[1] - 4.5f, 9.0f, 9.0f);
         g.setColour(juce::Colour(0xff1c1e24)); g.drawLine(sc[0] - 3.0f, sc[1] - 2.0f, sc[0] + 3.0f, sc[1] + 2.0f, 1.3f);
     }
 
-    drawSineWaveGrid(g, juce::Rectangle<float>(28.0f, 48.0f, getWidth() - 56.0f, 92.0f));
-    g.setColour(juce::Colour(0xff131418).withAlpha(0.88f)); g.fillRect(32, 14, getWidth() - 64, 26);
+    drawSineWaveGrid(g, juce::Rectangle<float>(28.0f, 48.0f, baseW - 56.0f, 92.0f));
+    g.setColour(juce::Colour(0xff131418).withAlpha(0.88f)); g.fillRect(32, 14, static_cast<int>(baseW - 64), 26);
     g.setColour(juce::Colours::whitesmoke); g.setFont(juce::FontOptions(18.0f, juce::Font::bold));
     g.drawText("BANDIVE", 36, 15, 110, 24, juce::Justification::left);
     g.setFont(juce::FontOptions(13.5f, juce::Font::plain));
     g.drawText("GREAT BRITISH SPRING   MARK III   -   V1.0.0", 132, 16, 420, 22, juce::Justification::left);
 
     drawXLRConnector(g, 62.0f, 96.0f, 21.0f, "IN A (L)", false); drawXLRConnector(g, 62.0f, 184.0f, 21.0f, "IN B (R)", false);
-    drawXLRConnector(g, getWidth() - 62.0f, 96.0f, 21.0f, "OUT A (L)", true); drawXLRConnector(g, getWidth() - 62.0f, 184.0f, 21.0f, "OUT B (R)", true);
+    drawXLRConnector(g, baseW - 62.0f, 96.0f, 21.0f, "OUT A (L)", true); drawXLRConnector(g, baseW - 62.0f, 184.0f, 21.0f, "OUT B (R)", true);
 
-    float knobCentersX[5] = { 175.0f, 307.0f, 440.0f, 572.0f, 705.0f };
+    juce::Slider* knobs[5] = { &driveSlider, &decaySlider, &dampingSlider, &mixSlider, &noiseSlider };
     const char* knobTitles[5] = { "INPUT LEVEL", "SPRING DECAY", "DAMPING", "DRY / WET", "ANALOG NOISE" };
+    const float startA = juce::MathConstants<float>::pi * 1.25f;
+    const float endA   = juce::MathConstants<float>::pi * 2.75f;
+
     for (int i = 0; i < 5; ++i) {
-        g.setColour(juce::Colour(0xff121317).withAlpha(0.92f));
-        g.fillEllipse(knobCentersX[i] - 58.0f, 168.0f - 58.0f, 116.0f, 116.0f);
-        g.setColour(juce::Colours::whitesmoke); g.setFont(juce::FontOptions(11.0f, juce::Font::bold));
-        g.drawText(knobTitles[i], static_cast<int>(knobCentersX[i] - 55), 88, 110, 16, juce::Justification::centred);
+        // Coordonnées du Slider ramenées dans le repère de base 880x310
+        auto sb = knobs[i]->getBounds().toFloat();
+        float sx = sb.getX() / s;
+        float sy = sb.getY() / s;
+        float sw = sb.getWidth() / s;
+        float sh = sb.getHeight() / s;
+        float tbH = knobs[i]->getTextBoxHeight() / s;
+
+        // Même calcul exact que JUCE pour la zone rotative : (sh - tbH) réduite de 14.0f
+        float rotH = sh - tbH;
+        float cx = sx + sw * 0.5f;
+        float cy = sy + rotH * 0.5f;
+        float kRad = (juce::jmin(sw, rotH) - 28.0f) * 0.5f;
+
+        g.setColour(juce::Colour(0xff121317).withAlpha(0.94f));
+        g.fillEllipse(cx - 58.0f, cy - 58.0f, 116.0f, 116.0f);
+
+        g.setFont(juce::FontOptions(8.5f, juce::Font::bold));
+        for (int t = 0; t <= 20; ++t) {
+            float tickA = startA + (t / 20.0f) * (endA - startA);
+            bool isMajor = (t % 2 == 0);
+            float rIn = kRad + (isMajor ? 3.5f : 4.5f);
+            float rOut = kRad + (isMajor ? 9.5f : 7.0f);
+            g.setColour(juce::Colours::whitesmoke.withAlpha(isMajor ? 0.92f : 0.45f));
+            g.drawLine(cx + std::sin(tickA) * rIn, cy - std::cos(tickA) * rIn,
+                       cx + std::sin(tickA) * rOut, cy - std::cos(tickA) * rOut, isMajor ? 1.4f : 0.9f);
+            if (isMajor) {
+                float rTxt = kRad + 16.0f;
+                g.drawText(juce::String(t / 2), static_cast<int>(cx + std::sin(tickA) * rTxt - 8),
+                           static_cast<int>(cy - std::cos(tickA) * rTxt - 6), 16, 12, juce::Justification::centred);
+            }
+        }
+
+        g.setColour(juce::Colours::whitesmoke);
+        g.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+        g.drawText(knobTitles[i], static_cast<int>(cx - 55), 86, 110, 16, juce::Justification::centred);
     }
 
     juce::Colour ledCol = (currentLedLevel > 0.85f) ? juce::Colours::orangered : juce::Colour(0xff2ecc71);
     g.setColour(ledCol.withAlpha(juce::jlimit(0.25f, 1.0f, currentLedLevel * 1.4f)));
-    g.fillEllipse(getWidth() - 54.0f, 20.0f, 12.0f, 12.0f);
-    g.setColour(juce::Colours::whitesmoke); g.drawEllipse(getWidth() - 54.0f, 20.0f, 12.0f, 12.0f, 1.0f);
-    g.setFont(juce::FontOptions(9.5f, juce::Font::bold)); g.drawText("PEAK", getWidth() - 96, 19, 36, 14, juce::Justification::right);
+    g.fillEllipse(baseW - 54.0f, 20.0f, 12.0f, 12.0f);
+    g.setColour(juce::Colours::whitesmoke); g.drawEllipse(baseW - 54.0f, 20.0f, 12.0f, 12.0f, 1.0f);
+    g.setFont(juce::FontOptions(9.5f, juce::Font::bold)); g.drawText("PEAK", static_cast<int>(baseW - 96), 19, 36, 14, juce::Justification::right);
+    g.restoreState();
 }
 
 void GBSMarkIIIEditor::resized() {
-    driveSlider.setBounds(115, 108, 120, 134);
-    decaySlider.setBounds(247, 108, 120, 134);
-    dampingSlider.setBounds(380, 108, 120, 134);
-    mixSlider.setBounds(512, 108, 120, 134);
-    noiseSlider.setBounds(645, 108, 120, 134);
-    stereoButton.setBounds(280, 260, 155, 24);
-    crashButton.setBounds(475, 258, 170, 26);
+    const float s = getWidth() / 880.0f;
+    auto sc = [s](int x, int y, int w, int h) {
+        return juce::Rectangle<int>(juce::roundToInt(x * s), juce::roundToInt(y * s),
+                                    juce::roundToInt(w * s), juce::roundToInt(h * s));
+    };
+    driveSlider.setBounds(sc(115, 108, 120, 134));
+    decaySlider.setBounds(sc(247, 108, 120, 134));
+    dampingSlider.setBounds(sc(380, 108, 120, 134));
+    mixSlider.setBounds(sc(512, 108, 120, 134));
+    noiseSlider.setBounds(sc(645, 108, 120, 134));
+    for (auto* sl : { &driveSlider, &decaySlider, &dampingSlider, &mixSlider, &noiseSlider })
+        sl->setTextBoxStyle(juce::Slider::TextBoxBelow, false, juce::roundToInt(62 * s), juce::roundToInt(17 * s));
+    stereoButton.setBounds(sc(280, 260, 155, 24));
+    crashButton.setBounds(sc(475, 258, 170, 26));
 }
