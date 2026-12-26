@@ -1,4 +1,4 @@
-// GBS Mark III v1.1.0 - Copyright (C) 2026 - Licence GNU GPLv3
+// GBS Mark III v1.2.0 - Copyright (C) 2026 - Licence GNU GPLv3
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "PluginProcessor.h"

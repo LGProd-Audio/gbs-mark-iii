@@ -1,4 +1,4 @@
-// GBS Mark III v1.1.0 - Copyright (C) 2026 - Licence GNU GPLv3
+// GBS Mark III v1.2.0 - Copyright (C) 2026 - Licence GNU GPLv3
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include <cmath>
@@ -56,7 +56,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout GBSMarkIIIProcessor::createL
 void GBSMarkIIIProcessor::prepareToPlay(double sr, int samplesPerBlock) {
     oversampler.initProcessing(static_cast<size_t>(samplesPerBlock));
     oversampler.reset();
-    wdfLeft.prepare(sr * 4.0); wdfRight.prepare(sr * 4.0);
+    wdfLeft.prepare(sr * 4.0, 1.000f); wdfRight.prepare(sr * 4.0, 1.045f);
     leftTank.prepare(sr, 1.0f); rightTank.prepare(sr, 1.035f);
     lastL = lastR = 0.0f; crashSamplesRemaining = 0; prevCrashParamState = false; humPhase = 0.0;
 }
