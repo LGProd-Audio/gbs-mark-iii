@@ -6,6 +6,9 @@
 
 Émulation logicielle open-source (VST3, Audio Unit et Application autonome macOS Universal Binary) de la réverbération à ressorts analogique britannique **Bandive Great British Spring (GBS) Mark III**, distribuée sous licence **GNU GPLv3**.
 
+### À propos de la machine d'origine
+Produite en Angleterre au **début des années 1980 (vers 1981–1982)** par la société britannique **Bandive Ltd.**, la **Great British Spring Mark III** est une réverbération électromécanique stéréo devenue culte en studio pour son grain organique et sa largeur stéréo naturelle. Reconnaissable à son châssis cylindrique en PVC noir de 4 pieds (~1,22 m) sérigraphié d'ondes sinusoïdales blanches, elle renferme deux réservoirs parallèles de trois ressorts longs Accutronics pilotés par une électronique discrète à amplificateurs opérationnels NE5532 et connecteurs XLR symétriques.
+
 ### Téléchargement & Installation macOS (`GBS-Mark-III-v1.0.0-macOS.pkg`)
 Téléchargez l'installeur depuis la section [**Releases**](https://github.com). Compatible nativement avec les processeurs **Apple Silicon (`arm64`)** et **Intel (`x86_64`)** (macOS 11.0 ou supérieur) :
 * **Plugin VST3** : `/Library/Audio/Plug-Ins/VST3/GBS Mark III.vst3`
@@ -25,6 +28,9 @@ Téléchargez l'installeur depuis la section [**Releases**](https://github.com).
 ## 🇬🇧 English
 
 Open-source component-level and physical modeling emulation (VST3, Audio Unit, and Standalone macOS Universal Binary) of the vintage British **Bandive Great British Spring (GBS) Mark III** stereo spring reverb, released under the **GNU GPLv3** license.
+
+### About the Original Hardware
+Manufactured in England in the **early 1980s (circa 1981–1982)** by the British company **Bandive Ltd.**, the **Great British Spring Mark III** is an electromechanical true-stereo spring reverb unit prized in recording studios for its organic metallic texture and wide stereo image. Instantly recognizable by its 4-foot (~1.22 m) black PVC cylindrical housing screen-printed with white sine waves, the unit houses two parallel three-spring Accutronics tanks driven by NE5532 op-amp circuitry with balanced XLR I/O.
 
 ### Download & macOS Installation (`GBS-Mark-III-v1.0.0-macOS.pkg`)
 Download the installer from the [**Releases**](https://github.com) page. Native Universal Binary for **Apple Silicon (`arm64`)** and **Intel (`x86_64`)** Macs (macOS 11.0 or later):
