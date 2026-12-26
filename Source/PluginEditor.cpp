@@ -1,4 +1,4 @@
-// GBS Mark III v1.0.0 - Copyright (C) 2026 - Licence GNU GPLv3
+// GBS Mark III v1.1.0 - Copyright (C) 2026 - Licence GNU GPLv3
 #include "PluginEditor.h"
 #include <cmath>
 
@@ -153,7 +153,7 @@ void GBSMarkIIIEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colours::whitesmoke); g.setFont(juce::FontOptions(18.0f, juce::Font::bold));
     g.drawText("BANDIVE", 36, 15, 110, 24, juce::Justification::left);
     g.setFont(juce::FontOptions(13.5f, juce::Font::plain));
-    g.drawText("GREAT BRITISH SPRING   MARK III   -   V1.0.0", 132, 16, 420, 22, juce::Justification::left);
+    g.drawText("GREAT BRITISH SPRING   MARK III   -   V1.1.0", 132, 16, 420, 22, juce::Justification::left);
 
     drawXLRConnector(g, 62.0f, 96.0f, 21.0f, "IN A (L)", false); drawXLRConnector(g, 62.0f, 184.0f, 21.0f, "IN B (R)", false);
     drawXLRConnector(g, baseW - 62.0f, 96.0f, 21.0f, "OUT A (L)", true); drawXLRConnector(g, baseW - 62.0f, 184.0f, 21.0f, "OUT B (R)", true);
