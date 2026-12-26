@@ -1,4 +1,4 @@
-// GBS Mark III v1.2.0 - Copyright (C) 2026 - Licence GNU GPLv3
+// GBS Mark III v1.3.0 - Copyright (C) 2026 - Licence GNU GPLv3
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "SpringTankDSP.h"
@@ -32,6 +32,13 @@ private:
     juce::dsp::Oversampling<float> oversampler { 2, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true };
     WDFDriverStage wdfLeft, wdfRight;
     GBSSpringChannel leftTank, rightTank;
+
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedDrive;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedMix;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedNoise;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedDecay;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedDamping;
+
     float lastL = 0.0f, lastR = 0.0f;
     int crashSamplesRemaining = 0;
     float crashVelocity = 1.0f;

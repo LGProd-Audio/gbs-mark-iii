@@ -46,7 +46,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout GBSMarkIIIProcessor::createL
         juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
             return (v >= 1000.0f) ? (juce::String(v / 1000.0f, 1) + " kHz") : (juce::String(static_cast<int>(v)) + " Hz");
         })));
-
     p.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{"NOISE", 1}, "Analog Noise",
         juce::NormalisableRange<float>(0.0f, 1.0f, 0.01f), 0.35f,
@@ -66,31 +65,45 @@ juce::AudioProcessorValueTreeState::ParameterLayout GBSMarkIIIProcessor::createL
     p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"CRASH", 1}, "Spring Crash (MIDI C1)", false));
     return { p.begin(), p.end() };
 }
+
 void GBSMarkIIIProcessor::prepareToPlay(double sr, int samplesPerBlock) {
     oversampler.initProcessing(static_cast<size_t>(samplesPerBlock));
     oversampler.reset();
     wdfLeft.prepare(sr * 4.0, 1.000f); wdfRight.prepare(sr * 4.0, 1.045f);
     leftTank.prepare(sr, 1.0f); rightTank.prepare(sr, 1.035f);
+
+    smoothedDrive.reset(sr * 4.0, 0.020);
+    smoothedMix.reset(sr, 0.020);
+    smoothedNoise.reset(sr, 0.020);
+    smoothedDecay.reset(sr, 0.020);
+    smoothedDamping.reset(sr, 0.020);
+
+    smoothedDrive.setCurrentAndTargetValue(apvts.getRawParameterValue("DRIVE")->load());
+    smoothedMix.setCurrentAndTargetValue(apvts.getRawParameterValue("MIX")->load());
+    smoothedNoise.setCurrentAndTargetValue(apvts.getRawParameterValue("NOISE")->load());
+    smoothedDecay.setCurrentAndTargetValue(apvts.getRawParameterValue("DECAY")->load());
+    smoothedDamping.setCurrentAndTargetValue(apvts.getRawParameterValue("DAMPING")->load());
+
     lastL = lastR = 0.0f; crashSamplesRemaining = 0; prevCrashParamState = false; humPhase = 0.0;
 }
 
 void GBSMarkIIIProcessor::releaseResources() {
     oversampler.reset(); wdfLeft.reset(); wdfRight.reset(); leftTank.reset(); rightTank.reset();
 }
-
 void GBSMarkIIIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
     juce::ScopedNoDenormals noDenormals;
     for (int i = getTotalNumInputChannels(); i < getTotalNumOutputChannels(); ++i)
         buffer.clear(i, 0, buffer.getNumSamples());
 
     const int numSamples = buffer.getNumSamples();
-    float drive   = apvts.getRawParameterValue("DRIVE")->load();
-    float decay   = apvts.getRawParameterValue("DECAY")->load();
-    float damp    = apvts.getRawParameterValue("DAMPING")->load();
+    smoothedDrive.setTargetValue(apvts.getRawParameterValue("DRIVE")->load());
+    smoothedDecay.setTargetValue(apvts.getRawParameterValue("DECAY")->load());
+    smoothedDamping.setTargetValue(apvts.getRawParameterValue("DAMPING")->load());
+    smoothedNoise.setTargetValue(apvts.getRawParameterValue("NOISE")->load());
+    smoothedMix.setTargetValue(apvts.getRawParameterValue("MIX")->load());
+
     float lowCut  = apvts.getRawParameterValue("LOWCUT")->load();
     float highCut = apvts.getRawParameterValue("HIGHCUT")->load();
-    float noise   = apvts.getRawParameterValue("NOISE")->load();
-    float mix     = apvts.getRawParameterValue("MIX")->load();
     bool stereo   = apvts.getRawParameterValue("STEREO")->load() > 0.5f;
     bool crashParam = apvts.getRawParameterValue("CRASH")->load() > 0.5f;
 
@@ -119,9 +132,10 @@ void GBSMarkIIIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
 
     float maxPeak = 0.0f;
     for (size_t i = 0; i < osBlock.getNumSamples(); ++i) {
-        osL[i] = wdfLeft.processSample(osL[i], drive);
+        float currentDrive = smoothedDrive.getNextValue();
+        osL[i] = wdfLeft.processSample(osL[i], currentDrive);
         maxPeak = std::max(maxPeak, std::abs(osL[i]));
-        if (osR != nullptr) { osR[i] = wdfRight.processSample(osR[i], drive); maxPeak = std::max(maxPeak, std::abs(osR[i])); }
+        if (osR != nullptr) { osR[i] = wdfRight.processSample(osR[i], currentDrive); maxPeak = std::max(maxPeak, std::abs(osR[i])); }
     }
     inputLevelPeak.store(maxPeak);
     oversampler.processSamplesDown(block);
@@ -130,11 +144,14 @@ void GBSMarkIIIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     auto* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
     const auto* dryL = dryBuffer.getReadPointer(0);
     const auto* dryR = buffer.getNumChannels() > 1 ? dryBuffer.getReadPointer(1) : nullptr;
-
-    float noiseAmp = (noise > 0.01f) ? std::pow(10.0f, (-85.0f + noise * 25.0f) / 20.0f) : 0.0f;
     double phaseInc = (juce::MathConstants<double>::twoPi * 50.0) / getSampleRate();
 
     for (int n = 0; n < numSamples; ++n) {
+        float decay = smoothedDecay.getNextValue();
+        float damp  = smoothedDamping.getNextValue();
+        float noise = smoothedNoise.getNextValue();
+        float mix   = smoothedMix.getNextValue();
+
         float crashL = 0.0f, crashR = 0.0f;
         if (crashSamplesRemaining > 0) {
             float env = static_cast<float>(crashSamplesRemaining) / (static_cast<float>(getSampleRate()) * 0.025f);
@@ -143,6 +160,7 @@ void GBSMarkIIIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
             --crashSamplesRemaining;
         }
 
+        float noiseAmp = (noise > 0.005f) ? std::pow(10.0f, (-85.0f + noise * 25.0f) / 20.0f) : 0.0f;
         float mainsHum = static_cast<float>(std::sin(humPhase) * 0.65 + std::sin(humPhase * 2.0) * 0.35) * (noiseAmp * 0.45f);
         humPhase += phaseInc;
         if (humPhase > juce::MathConstants<double>::twoPi) humPhase -= juce::MathConstants<double>::twoPi;
