@@ -1,11 +1,44 @@
-# GBS Mark III (v1.0.0)
+# Bandive Great British Spring Mark III — v1.0.0
 
-Émulation logicielle (VST3, Audio Unit et Application autonome macOS Universal Binary) de la réverbération à ressorts **Bandive Great British Spring Mark III**.
+![Bandive GBS Mark III Interface](screenshot.png)
 
-## Caractéristiques
-- Modélisation Wave Digital Filter (WDF) de l'étage d'attaque NE5532 et des transformateurs avec suréchantillonnage 4x.
-- Double réservoir parallèle de 3 ressorts longs (60 filtres passe-tout dispersifs par ressort).
-- Fonction **Spring Crash** déclenchable à la souris, par automation ou via MIDI (Note C1 / 36).
+## 🇫🇷 Français
 
-## Licence
-Ce projet est distribué sous licence **GNU General Public License v3.0 (GPLv3)** — voir le fichier `LICENSE` pour plus de détails.
+Émulation logicielle open-source (VST3, Audio Unit et Application autonome macOS Universal Binary) de la réverbération à ressorts analogique britannique **Bandive Great British Spring (GBS) Mark III**, distribuée sous licence **GNU GPLv3**.
+
+### Téléchargement & Installation macOS (`GBS-Mark-III-v1.0.0-macOS.pkg`)
+Téléchargez l'installeur depuis la section [**Releases**](https://github.com). Compatible nativement avec les processeurs **Apple Silicon (`arm64`)** et **Intel (`x86_64`)** (macOS 11.0 ou supérieur) :
+* **Plugin VST3** : `/Library/Audio/Plug-Ins/VST3/GBS Mark III.vst3`
+* **Plugin Audio Unit (AU)** : `/Library/Audio/Plug-Ins/Components/GBS Mark III.component` (Logic Pro, GarageBand, etc.)
+* **Application autonome** : `/Applications/GBS Mark III.app`
+
+> **Note Gatekeeper macOS :** Lors de la première ouverture de l'installeur `.pkg`, faites **Clic droit > Ouvrir** pour autoriser son exécution.
+
+### Modélisation physique et électronique
+* **Étage d'entrée & Transformateurs XLR** : Modélisation par *Wave Digital Filters (WDF)* de l'étage d'attaque **NE5532**, hystérésis magnétique dépendante de la fréquence et dérive thermique dynamique avec **suréchantillonnage 4x** sans repliement spectral.
+* **Double réservoir à ressorts Accutronics (True Stereo)** : Deux canaux indépendants de 3 ressorts longs avec double chaîne de dispersion (60 filtres All-Pass transversaux + 16 filtres de torsion par ressort), micro-modulation thermo-mécanique et tolérance matérielle inter-canaux (+3,5 %).
+* **Acoustique du châssis & Plancher de bruit** : Résonateur acoustique interne accordé sur le tube PVC de 4 pieds (~140 Hz), diaphonie inter-canaux (2 %) et réglage **Analog Noise** calibré jusqu'à `-65 dB` avec composante secteur `50 Hz`.
+* **Fonction Spring Crash [C1]** : Simulation physique d'un choc mécanique sur le boîtier déclenchable à la souris, par automation ou via la note **MIDI C1 (Note 36)** avec sensibilité à la vélocité.
+
+---
+
+## 🇬🇧 English
+
+Open-source component-level and physical modeling emulation (VST3, Audio Unit, and Standalone macOS Universal Binary) of the vintage British **Bandive Great British Spring (GBS) Mark III** stereo spring reverb, released under the **GNU GPLv3** license.
+
+### Download & macOS Installation (`GBS-Mark-III-v1.0.0-macOS.pkg`)
+Download the installer from the [**Releases**](https://github.com) page. Native Universal Binary for **Apple Silicon (`arm64`)** and **Intel (`x86_64`)** Macs (macOS 11.0 or later):
+* **VST3 Plugin**: `/Library/Audio/Plug-Ins/VST3/GBS Mark III.vst3`
+* **Audio Unit (AU) Plugin**: `/Library/Audio/Plug-Ins/Components/GBS Mark III.component` (Logic Pro, GarageBand, etc.)
+* **Standalone Application**: `/Applications/GBS Mark III.app`
+
+> **macOS Gatekeeper Note:** On first launch, **Right-click > Open** the `.pkg` installer to bypass the unidentified developer prompt.
+
+### Circuit & Physical Modeling Features
+* **Input Stage & XLR Transformers**: *Wave Digital Filter (WDF)* modeling of the **NE5532** driver stage, frequency-dependent magnetic core hysteresis, and thermal bias drift running at **4x oversampling** for alias-free saturation.
+* **Dual Accutronics Spring Tanks (True Stereo)**: Two independent channels of 3 long springs featuring coupled transverse (60 All-Pass filters) and torsional (16 All-Pass filters) dispersion chains, subtle thermo-mechanical flutter, and +3.5% channel component tolerance offset.
+* **PVC Tube Acoustics & Noise Floor**: Internal acoustic resonator tuned to the 4-foot PVC enclosure (~140 Hz), mechanical crosstalk (2%), and a calibrated **Analog Noise** control down to `-65 dB` with `50 Hz` UK mains hum.
+* **Spring Crash [C1]**: Real-time mechanical tank impact triggerable via GUI button, DAW automation, or **MIDI Note C1 (Note 36)** with velocity response.
+
+## Licence / License
+Distribué sous licence **GNU General Public License v3.0 (GPLv3)** — voir le fichier [LICENSE](LICENSE).
