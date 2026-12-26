@@ -1,0 +1,19 @@
+# Dossiers de compilation et dépendances externes
+build/
+JUCE/
+pkg_build/
+AppIcon.iconset/
+
+# Binaires et paquets générés
+*.pkg
+*.dmg
+*.zip
+*.vst3
+*.component
+*.app
+icon_1024.svg
+icon_1024.svg.png
+
+# Fichiers système macOS
+.DS_Store
+._*

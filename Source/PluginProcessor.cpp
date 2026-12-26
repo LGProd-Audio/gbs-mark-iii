@@ -1,0 +1,155 @@
+// GBS Mark III v1.0.0 - Copyright (C) 2026 - Licence GNU GPLv3
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+#include <cmath>
+
+GBSMarkIIIProcessor::GBSMarkIIIProcessor()
+    : AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true)
+                                      .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts(*this, nullptr, "Parameters", createLayout()) {}
+
+juce::AudioProcessorValueTreeState::ParameterLayout GBSMarkIIIProcessor::createLayout() {
+    std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
+
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"DRIVE", 1}, "Input Level",
+        juce::NormalisableRange<float>(0.5f, 5.0f, 0.01f), 1.3f,
+        juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
+            float db = 20.0f * std::log10(std::max(0.001f, v));
+            return (db >= 0.0f ? "+" : "") + juce::String(db, 1) + " dB";
+        })));
+
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"DECAY", 1}, "Spring Decay",
+        juce::NormalisableRange<float>(0.30f, 0.92f, 0.01f), 0.78f,
+        juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
+            return juce::String(0.6f + ((v - 0.30f) / 0.62f) * 3.4f, 1) + " s";
+        })));
+
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"DAMPING", 1}, "Damping",
+        juce::NormalisableRange<float>(0.15f, 0.85f, 0.01f), 0.45f,
+        juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
+            return juce::String(static_cast<int>(std::round(((v - 0.15f) / 0.70f) * 100.0f))) + " %";
+        })));
+
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"MIX", 1}, "Dry / Wet",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.01f), 0.35f,
+        juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
+            return juce::String(static_cast<int>(std::round(v * 100.0f))) + " %";
+        })));
+
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"NOISE", 1}, "Analog Noise (-65dB)",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.01f), 0.50f,
+        juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
+            if (v < 0.01f) return juce::String("OFF");
+            float db = -85.0f + v * 25.0f; // 0.8 = -65 dB (valeur nominale hardware)
+            return juce::String(db, 0) + " dB";
+        })));
+
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"STEREO", 1}, "Stereo Mode", true));
+    p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"CRASH", 1}, "Spring Crash (MIDI C1)", false));
+    return { p.begin(), p.end() };
+}
+void GBSMarkIIIProcessor::prepareToPlay(double sr, int samplesPerBlock) {
+    oversampler.initProcessing(static_cast<size_t>(samplesPerBlock));
+    oversampler.reset();
+    wdfLeft.prepare(sr * 4.0); wdfRight.prepare(sr * 4.0);
+    leftTank.prepare(sr, 1.0f); rightTank.prepare(sr, 1.035f);
+    lastL = lastR = 0.0f; crashSamplesRemaining = 0; prevCrashParamState = false; humPhase = 0.0;
+}
+
+void GBSMarkIIIProcessor::releaseResources() {
+    oversampler.reset(); wdfLeft.reset(); wdfRight.reset(); leftTank.reset(); rightTank.reset();
+}
+
+void GBSMarkIIIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) {
+    juce::ScopedNoDenormals noDenormals;
+    for (int i = getTotalNumInputChannels(); i < getTotalNumOutputChannels(); ++i)
+        buffer.clear(i, 0, buffer.getNumSamples());
+
+    const int numSamples = buffer.getNumSamples();
+    float drive = apvts.getRawParameterValue("DRIVE")->load();
+    float decay = apvts.getRawParameterValue("DECAY")->load();
+    float damp  = apvts.getRawParameterValue("DAMPING")->load();
+    float mix   = apvts.getRawParameterValue("MIX")->load();
+    float noise = apvts.getRawParameterValue("NOISE")->load();
+    bool stereo = apvts.getRawParameterValue("STEREO")->load() > 0.5f;
+    bool crashParam = apvts.getRawParameterValue("CRASH")->load() > 0.5f;
+
+    if (crashParam && !prevCrashParamState) {
+        crashSamplesRemaining = static_cast<int>(getSampleRate() * 0.025);
+        crashVelocity = 1.0f; crashFlashActive.store(true);
+    }
+    prevCrashParamState = crashParam;
+
+    for (const auto metadata : midiMessages) {
+        auto msg = metadata.getMessage();
+        if (msg.isNoteOn() && msg.getNoteNumber() == 36) {
+            crashSamplesRemaining = static_cast<int>(getSampleRate() * 0.025);
+            crashVelocity = 0.4f + 0.8f * msg.getFloatVelocity(); crashFlashActive.store(true);
+        }
+    }
+
+    juce::AudioBuffer<float> dryBuffer; dryBuffer.makeCopyOf(buffer);
+    juce::dsp::AudioBlock<float> block(buffer);
+    auto osBlock = oversampler.processSamplesUp(block);
+    auto* osL = osBlock.getChannelPointer(0);
+    auto* osR = osBlock.getNumChannels() > 1 ? osBlock.getChannelPointer(1) : nullptr;
+
+    float maxPeak = 0.0f;
+    for (size_t i = 0; i < osBlock.getNumSamples(); ++i) {
+        osL[i] = wdfLeft.processSample(osL[i], drive);
+        maxPeak = std::max(maxPeak, std::abs(osL[i]));
+        if (osR != nullptr) { osR[i] = wdfRight.processSample(osR[i], drive); maxPeak = std::max(maxPeak, std::abs(osR[i])); }
+    }
+    inputLevelPeak.store(maxPeak);
+    oversampler.processSamplesDown(block);
+
+    auto* L = buffer.getWritePointer(0);
+    auto* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
+    const auto* dryL = dryBuffer.getReadPointer(0);
+    const auto* dryR = buffer.getNumChannels() > 1 ? buffer.getReadPointer(1) : nullptr;
+
+    // Niveau de souffle NE5532 (-65 dB à 0.8) + ronflement secteur britannique 50 Hz / 100 Hz
+    float noiseAmp = (noise > 0.01f) ? std::pow(10.0f, (-85.0f + noise * 25.0f) / 20.0f) : 0.0f;
+    double phaseInc = (juce::MathConstants<double>::twoPi * 50.0) / getSampleRate();
+
+    for (int n = 0; n < numSamples; ++n) {
+        float crashL = 0.0f, crashR = 0.0f;
+        if (crashSamplesRemaining > 0) {
+            float env = static_cast<float>(crashSamplesRemaining) / (static_cast<float>(getSampleRate()) * 0.025f);
+            crashL = (rng.nextFloat() * 2.0f - 1.0f) * env * env * 2.4f * crashVelocity;
+            crashR = (rng.nextFloat() * 2.0f - 1.0f) * env * env * 2.1f * crashVelocity;
+            --crashSamplesRemaining;
+        }
+
+        float mainsHum = static_cast<float>(std::sin(humPhase) * 0.65 + std::sin(humPhase * 2.0) * 0.35) * (noiseAmp * 0.45f);
+        humPhase += phaseInc;
+        if (humPhase > juce::MathConstants<double>::twoPi) humPhase -= juce::MathConstants<double>::twoPi;
+
+        float analogFloorL = (rng.nextFloat() * 2.0f - 1.0f) * noiseAmp + mainsHum;
+        float analogFloorR = (rng.nextFloat() * 2.0f - 1.0f) * noiseAmp + mainsHum * 0.92f;
+
+        float dL = L[n], dR = R ? R[n] : dL;
+        float tL = (stereo ? dL : (dL + dR) * 0.5f) + crashL;
+        float tR = (stereo ? dR : (dL + dR) * 0.5f) + crashR;
+
+        float wetL = leftTank.processTank(tL + lastR * 0.02f, decay, damp) + analogFloorL;
+        float wetR = rightTank.processTank(tR + lastL * 0.02f, decay, damp) + analogFloorR;
+        lastL = wetL; lastR = wetR;
+
+        float effectiveMix = (crashSamplesRemaining > 0 || std::abs(wetL) > 0.015f) ? std::max(mix, 0.35f) : mix;
+        L[n] = dryL[n] * (1.0f - mix) + wetL * effectiveMix;
+        if (R && dryR) R[n] = dryR[n] * (1.0f - mix) + wetR * effectiveMix;
+    }
+}
+
+juce::AudioProcessorEditor* GBSMarkIIIProcessor::createEditor() { return new GBSMarkIIIEditor(*this); }
+void GBSMarkIIIProcessor::getStateInformation(juce::MemoryBlock& dest) { if (auto xml = apvts.copyState().createXml()) copyXmlToBinary(*xml, dest); }
+void GBSMarkIIIProcessor::setStateInformation(const void* data, int size) {
+    if (auto xml = getXmlFromBinary(data, size)) if (xml->hasTagName(apvts.state.getType())) apvts.replaceState(juce::ValueTree::fromXml(*xml));
+}
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new GBSMarkIIIProcessor(); }
