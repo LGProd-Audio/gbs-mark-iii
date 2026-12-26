@@ -21,7 +21,7 @@ jobs:
           git clone --depth 1 --branch 8.0.4 "$host_url$repo_path" JUCE
 
       - name: Configurer CMake (Visual Studio 2022 x64)
-        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
+        run: cmake -B build -A x64 -DCMAKE_BUILD_TYPE=Release
 
       - name: Compiler VST3 et Application Standalone Windows
         run: cmake --build build --config Release --target GBS_MarkIII_VST3 GBS_MarkIII_Standalone -j $env:NUMBER_OF_PROCESSORS
