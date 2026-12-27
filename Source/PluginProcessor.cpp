@@ -1,4 +1,4 @@
-// GBS Mark III v1.3.0 - Copyright (C) 2026 - Licence GNU GPLv3
+// GBS Mark III v1.4.0 - Copyright (C) 2026 - Licence GNU GPLv3
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include <cmath>

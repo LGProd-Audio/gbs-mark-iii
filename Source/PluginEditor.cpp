@@ -1,4 +1,4 @@
-// GBS Mark III v1.3.0 - Copyright (C) 2026 - Licence GNU GPLv3
+// GBS Mark III v1.4.0 - Copyright (C) 2026 - Licence GNU GPLv3
 #include "PluginEditor.h"
 #include <cmath>
 
@@ -166,7 +166,7 @@ void GBSMarkIIIEditor::paint(juce::Graphics& g) {
     drawSineWaveGrid(g, juce::Rectangle<float>(28.0f, 50.0f, baseW - 56.0f, 92.0f));
     g.setColour(juce::Colour(0xff131418).withAlpha(0.88f)); g.fillRect(32, 14, static_cast<int>(baseW - 64), 28);
     g.setColour(juce::Colours::whitesmoke); g.setFont(juce::FontOptions(18.0f, juce::Font::bold)); g.drawText("BANDIVE", 36, 16, 110, 24, juce::Justification::left);
-    g.setFont(juce::FontOptions(13.5f, juce::Font::plain)); g.drawText("GREAT BRITISH SPRING   MARK III   -   V1.3.0", 132, 17, 420, 22, juce::Justification::left);
+    g.setFont(juce::FontOptions(13.5f, juce::Font::plain)); g.drawText("GREAT BRITISH SPRING   MARK III   -   V1.4.0", 132, 17, 420, 22, juce::Justification::left);
     drawXLRConnector(g, 56.0f, 100.0f, 20.0f, "IN A (L)", false); drawXLRConnector(g, 56.0f, 188.0f, 20.0f, "IN B (R)", false);
     drawXLRConnector(g, baseW - 56.0f, 100.0f, 20.0f, "OUT A (L)", true); drawXLRConnector(g, baseW - 56.0f, 188.0f, 20.0f, "OUT B (R)", true);
 

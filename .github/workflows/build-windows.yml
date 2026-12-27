@@ -37,6 +37,6 @@ jobs:
       - name: Archiver le ZIP Windows
         uses: actions/upload-artifact@v4
         with:
-          name: GBS-Mark-III-v1.3.0-Windows-x64
+          name: GBS-Mark-III-v1.4.0-Windows-x64
           path: release_win/
           retention-days: 90
