@@ -160,7 +160,7 @@ void GBSMarkIIIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
             --crashSamplesRemaining;
         }
 
-        float noiseAmp = (noise > 0.005f) ? std::pow(10.0f, (-85.0f + noise * 25.0f) / 20.0f) : 0.0f;
+        float noiseAmp = (noise > 0.005f) ? (0.0000562f + (noise * noise * noise) * 0.0009438f) : 0.0f;
         float mainsHum = static_cast<float>(std::sin(humPhase) * 0.65 + std::sin(humPhase * 2.0) * 0.35) * (noiseAmp * 0.45f);
         humPhase += phaseInc;
         if (humPhase > juce::MathConstants<double>::twoPi) humPhase -= juce::MathConstants<double>::twoPi;
