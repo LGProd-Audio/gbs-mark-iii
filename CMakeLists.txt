@@ -1,14 +1,14 @@
 cmake_minimum_required(VERSION 3.22)
-project(GBS_MarkIII VERSION 1.4.0)
+project(GBS_MarkIII VERSION 1.5.0)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "" FORCE)
 add_subdirectory(JUCE)
 juce_add_plugin(GBS_MarkIII
-    COMPANY_NAME "BandiveEmulation"
+    COMPANY_NAME "LGProd-Audio"
     BUNDLE_ID "com.bandiveemulation.gbsmarkiii"
-    VERSION "1.4.0"
+    VERSION "1.5.0"
     IS_SYNTH FALSE NEEDS_MIDI_INPUT TRUE NEEDS_MIDI_OUTPUT FALSE IS_MIDI_EFFECT FALSE
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "GBS Mark III a besoin d'accéder à votre interface audio pour traiter le son."

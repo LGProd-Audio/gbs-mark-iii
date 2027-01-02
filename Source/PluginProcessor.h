@@ -1,4 +1,4 @@
-// GBS Mark III v1.4.0 - Copyright (C) 2026 - Licence GNU GPLv3
+// GBS Mark III v1.5.0 - Copyright (C) 2026 - Licence GNU GPLv3
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "SpringTankDSP.h"
@@ -41,7 +41,12 @@ private:
 
     float lastL = 0.0f, lastR = 0.0f;
     int crashSamplesRemaining = 0;
+    int crashTotalSamples = 1;
     float crashVelocity = 1.0f;
+    std::vector<float> springModalBuf[3];
+    int springModalIdx[3] = { 0, 0, 0 };
+    float springModalLp[3] = { 0.0f, 0.0f, 0.0f };
+    float springModalAp[3] = { 0.0f, 0.0f, 0.0f };
     bool prevCrashParamState = false;
     double humPhase = 0.0;
     juce::Random rng;

@@ -1,4 +1,4 @@
-// GBS Mark III v1.4.0 - Copyright (C) 2026 - Licence GNU GPLv3
+// GBS Mark III v1.5.0 - Copyright (C) 2026 - Licence GNU GPLv3
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include <cmath>
@@ -85,6 +85,12 @@ void GBSMarkIIIProcessor::prepareToPlay(double sr, int samplesPerBlock) {
     smoothedDamping.setCurrentAndTargetValue(apvts.getRawParameterValue("DAMPING")->load());
 
     lastL = lastR = 0.0f; crashSamplesRemaining = 0; prevCrashParamState = false; humPhase = 0.0;
+    const float modalFreqs[3] = { 74.0f, 91.5f, 113.0f };
+    for (int m = 0; m < 3; ++m) {
+        int len = std::max(32, static_cast<int>(sr / modalFreqs[m]));
+        springModalBuf[m].assign(static_cast<size_t>(len), 0.0f);
+        springModalIdx[m] = 0; springModalLp[m] = 0.0f; springModalAp[m] = 0.0f;
+    }
 }
 
 void GBSMarkIIIProcessor::releaseResources() {
@@ -111,7 +117,7 @@ void GBSMarkIIIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     rightTank.setFilterFrequencies(lowCut, highCut);
 
     if (crashParam && !prevCrashParamState) {
-        crashSamplesRemaining = static_cast<int>(getSampleRate() * 0.025);
+        crashTotalSamples = std::max(1, static_cast<int>(getSampleRate() * 0.480)); crashSamplesRemaining = crashTotalSamples; 
         crashVelocity = 1.0f; crashFlashActive.store(true);
     }
     prevCrashParamState = crashParam;
@@ -119,7 +125,7 @@ void GBSMarkIIIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     for (const auto metadata : midiMessages) {
         auto msg = metadata.getMessage();
         if (msg.isNoteOn() && msg.getNoteNumber() == 36) {
-            crashSamplesRemaining = static_cast<int>(getSampleRate() * 0.025);
+            crashTotalSamples = std::max(1, static_cast<int>(getSampleRate() * 0.480)); crashSamplesRemaining = crashTotalSamples; 
             crashVelocity = 0.4f + 0.8f * msg.getFloatVelocity(); crashFlashActive.store(true);
         }
     }
@@ -154,9 +160,37 @@ void GBSMarkIIIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
 
         float crashL = 0.0f, crashR = 0.0f;
         if (crashSamplesRemaining > 0) {
-            float env = static_cast<float>(crashSamplesRemaining) / (static_cast<float>(getSampleRate()) * 0.025f);
-            crashL = (rng.nextFloat() * 2.0f - 1.0f) * env * env * 2.4f * crashVelocity;
-            crashR = (rng.nextFloat() * 2.0f - 1.0f) * env * env * 2.1f * crashVelocity;
+            int elapsed = crashTotalSamples - crashSamplesRemaining;
+            float fs = static_cast<float>(getSampleRate());
+            float t = static_cast<float>(elapsed) / fs;
+            float progress = static_cast<float>(elapsed) / static_cast<float>(crashTotalSamples);
+            float env = (1.0f - progress) * (1.0f - progress);
+
+            // 1. Double oscillation chaotique (19.3 Hz + 31.7 Hz) -> rebonds irréguliers naturels
+            float w1 = std::sin(juce::MathConstants<float>::twoPi * (19.3f - 5.0f * progress) * t);
+            float w2 = std::sin(juce::MathConstants<float>::twoPi * (31.7f - 8.0f * progress) * t + 0.9f);
+            float chaos = std::abs(w1 * 0.65f + w2 * 0.35f);
+
+            // Seuil progressif + courbe quadratique : rebonds élastiques souples (moins secs)
+            float threshold = 0.26f + 0.52f * progress;
+            float rawContact = std::max(0.0f, (chaos - threshold) * 2.4f);
+            float contact = rawContact * rawContact;
+
+            // 2. Excitation métallique souple des spires en acier
+            float rawL = (rng.nextFloat() * 2.0f - 1.0f) * contact * env * 4.5f;
+            float rawR = (rng.nextFloat() * 2.0f - 1.0f) * contact * env * 4.5f;
+
+            // Filtre passe-bande adouci (corps médium chaud et éclat arrondi)
+            springModalLp[0] += 0.22f * (rawL - springModalLp[0]);
+            springModalAp[0] += 0.055f * (springModalLp[0] - springModalAp[0]);
+            float bandL = (springModalLp[0] - springModalAp[0]) + rawL * 0.02f;
+
+            springModalLp[1] += 0.20f * (rawR - springModalLp[1]);
+            springModalAp[1] += 0.052f * (springModalLp[1] - springModalAp[1]);
+            float bandR = (springModalLp[1] - springModalAp[1]) + rawR * 0.02f;
+
+            crashL = bandL * 2.8f * crashVelocity;
+            crashR = bandR * 2.8f * crashVelocity;
             --crashSamplesRemaining;
         }
 
@@ -169,14 +203,14 @@ void GBSMarkIIIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         float analogFloorR = (rng.nextFloat() * 2.0f - 1.0f) * noiseAmp + mainsHum * 0.92f;
 
         float dL = L[n], dR = R ? R[n] : dL;
-        float tL = (stereo ? dL : (dL + dR) * 0.5f) + crashL;
-        float tR = (stereo ? dR : (dL + dR) * 0.5f) + crashR;
+        float tL = (stereo ? dL : (dL + dR) * 0.5f);
+        float tR = (stereo ? dR : (dL + dR) * 0.5f);
 
-        float wetL = leftTank.processTank(tL + lastR * 0.02f, decay, damp) + analogFloorL;
-        float wetR = rightTank.processTank(tR + lastL * 0.02f, decay, damp) + analogFloorR;
+        float wetL = leftTank.processTank(tL + lastR * 0.02f, decay, damp, crashL) + analogFloorL;
+        float wetR = rightTank.processTank(tR + lastL * 0.02f, decay, damp, crashR) + analogFloorR;
         lastL = wetL; lastR = wetR;
 
-        float effectiveMix = (crashSamplesRemaining > 0 || std::abs(wetL) > 0.015f) ? std::max(mix, 0.35f) : mix;
+        float effectiveMix = (crashSamplesRemaining > 0 || std::abs(wetL) > 0.02f) ? std::max(mix, 0.55f) : mix;
         L[n] = dryL[n] * (1.0f - mix) + wetL * effectiveMix;
         if (R && dryR) R[n] = dryR[n] * (1.0f - mix) + wetR * effectiveMix;
     }

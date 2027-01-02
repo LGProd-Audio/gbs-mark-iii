@@ -1,4 +1,4 @@
-# Bandive Great British Spring Mark III — v1.4.0
+# Bandive Great British Spring Mark III — v1.5.0
 
 ![Bandive GBS Mark III Interface](screenshot.png)
 
@@ -12,22 +12,22 @@ Produite en Angleterre au **début des années 1980 (vers 1981–1982)** par la 
 ### Téléchargement & Installation (macOS & Windows)
 Téléchargez les binaires précompilés depuis la section [**Releases**](https://github.com) :
 
-####  macOS (`GBS-Mark-III-v1.4.0-macOS.pkg` — Apple Silicon `arm64` & Intel `x86_64`, macOS 11.0+)
+####  macOS (`GBS-Mark-III-v1.5.0-macOS.pkg` — Apple Silicon `arm64` & Intel `x86_64`, macOS 11.0+)
 * **Plugin VST3** : `/Library/Audio/Plug-Ins/VST3/GBS Mark III.vst3`
-* **Plugin Audio Unit (AU)** : `/Library/Audio/Plug-Ins/Components/GBS Mark III.component` (Logic Pro, GarageBand, etc. — certifié `auval`)
+* **Plugin Audio Unit (AU)** : `/Library/Audio/Plug-Ins/Components/GBS Mark III.component` *(Certifié Apple `auval`)*
 * **Application autonome** : `/Applications/GBS Mark III.app`
 * > *Note Gatekeeper : lors de la première ouverture du `.pkg`, faites **Clic droit > Ouvrir**.*
 
-#### ⊞ Windows (`GBS-Mark-III-v1.4.0-Windows-x64.zip` — Windows 10/11 64-bit)
+#### ⊞ Windows (`GBS-Mark-III-v1.5.0-Windows-x64.zip` — Windows 10/11 64-bit)
 * **Plugin VST3** : Copiez `VST3/GBS Mark III.vst3` dans `C:\Program Files\Common Files\VST3\`
 * **Application autonome** : Exécutez directement `GBS Mark III.exe`
 
-### Modélisation physique et électronique (Architecture v1.4.0)
-* **Physique avancée des 6 ressorts Accutronics (SIMD 128 bits)** : Deux canaux indépendants de 3 ressorts longs avec **matrice de couplage inter-ressorts 3×3 (Householder FDN)**, **saturation magnétique asymétrique** des aimants de réception, **modulation dynamique de dispersion** par la tension des spires, **micro-réflexions des crochets de suspension** (`2,1 – 5,4 ms`) et 456 filtres All-Pass vectorisés en `ARM NEON` / `Intel SSE`.
-* **Jonction WDF série 3 ports & Transformateurs XLR** : Modélisation *Wave Digital Filter (WDF)* de l'étage d'attaque (`120 Ω`, condensateur `10 µF` et inductance de bobine d'excitation `22 mH`), couplée à une **hystérésis magnétique de Langevin** avec **suréchantillonnage 4x** sans repliement spectral.
-* **Comportement dynamique NE5532** : Simulation du *Slew Rate Limiting*, du *Power Supply Rail Sag* (`±20 V`) et de la dérive thermique des jonctions.
-* **Acoustique du châssis, Bobines & Plancher de bruit** : Résonance RLC des bobines de réception (`3,6 kHz`), résonateur interne du tube PVC (`140 Hz`), diaphonie mécanique (`2 %`) et réglage **Analog Noise** calibré jusqu'à `-65 dB` avec composante secteur `50 Hz`.
-* **Ergonomie Studio** : **6 presets d'usine intégrés**, égaliseur post-réverbération (**Low Cut** `40–500 Hz` / **High Cut** `1,5–12 kHz`), lissage **`SmoothedValue` (20 ms)** sur tous les paramètres et déclenchement **Spring Crash [C1]** via souris, automation ou **MIDI Note 36**.
+### Modélisation physique et électronique (Architecture v1.5.0)
+* **Réseau de diffusion dense & Matrice FDN Householder 4×4** : Cascade de **6 diffuseurs All-Pass d'entrée** couplée à une matrice unitaire Householder 4×4 à dispersion All-Pass par spire, offrant une queue de réverbération ample et continue sans écho répétitif.
+* **Calibration acoustique RT₆₀ & Damping exponentiel** : Réglage **Spring Decay** calibré de `0,5 s` à `4,8 s` et amortissement haute fréquence **Damping** à courbe exponentielle naturelle.
+* **Modulation chaotique quadratique du Spring Crash [C1]** : Double oscillation chaotique (`19,3 Hz` + `31,7 Hz`) avec courbe d'attaque quadratique souple et filtrage passe-bande reproduisant l'entrechoquement élastique des spires dans le tube PVC (déclenchable à la souris, par automation ou via **MIDI Note 36**).
+* **Jonction WDF série 3 ports & Transformateurs XLR** : Modélisation *Wave Digital Filter (WDF)* de l'étage d'attaque (`120 Ω`, condensateur `10 µF` et inductance de bobine `22 mH`), couplée à une **hystérésis magnétique de Langevin** avec **suréchantillonnage 4x** et comportement dynamique **NE5532** (*Slew Rate* + *Rail Sag* `±20 V`).
+* **Ergonomie Studio & Optimisation CPU** : **6 presets d'usine intégrés**, égaliseur post-réverbération (**Low Cut** `40–500 Hz` / **High Cut** `1,5–12 kHz`), lissage **`SmoothedValue` (20 ms)** sur tous les potentiomètres, réglage **Analog Noise** (`-65 dB` / `50 Hz`) et approximations mathématiques haute performance (Padé/Lambert, tampons puissance de 2).
 
 ---
 
@@ -41,22 +41,22 @@ Manufactured in England in the **early 1980s (circa 1981–1982)** by the Britis
 ### Download & Installation (macOS & Windows)
 Download the precompiled binaries from the [**Releases**](https://github.com) page:
 
-####  macOS (`GBS-Mark-III-v1.4.0-macOS.pkg` — Apple Silicon `arm64` & Intel `x86_64`, macOS 11.0+)
+####  macOS (`GBS-Mark-III-v1.5.0-macOS.pkg` — Apple Silicon `arm64` & Intel `x86_64`, macOS 11.0+)
 * **VST3 Plugin**: `/Library/Audio/Plug-Ins/VST3/GBS Mark III.vst3`
-* **Audio Unit (AU) Plugin**: `/Library/Audio/Plug-Ins/Components/GBS Mark III.component` (Logic Pro, GarageBand, etc. — `auval` validated)
+* **Audio Unit (AU) Plugin**: `/Library/Audio/Plug-Ins/Components/GBS Mark III.component` *(Apple `auval` validated)*
 * **Standalone Application**: `/Applications/GBS Mark III.app`
 * > *Gatekeeper Note: On first launch, **Right-click > Open** the `.pkg` installer.*
 
-#### ⊞ Windows (`GBS-Mark-III-v1.4.0-Windows-x64.zip` — Windows 10/11 64-bit)
+#### ⊞ Windows (`GBS-Mark-III-v1.5.0-Windows-x64.zip` — Windows 10/11 64-bit)
 * **VST3 Plugin**: Copy `VST3/GBS Mark III.vst3` into `C:\Program Files\Common Files\VST3\`
 * **Standalone Application**: Run `GBS Mark III.exe` directly
 
-### Circuit & Physical Modeling Features (v1.4.0 Architecture)
-* **Advanced 6-Spring Physical Modeling (128-bit SIMD)**: Two independent channels of 3 long Accutronics springs featuring a **3×3 Householder FDN inter-spring coupling matrix**, **asymmetric magnetic pickup saturation**, **envelope-driven coil tension dispersion modulation**, **suspension hook micro-reflections** (`2.1 – 5.4 ms`), and 456 dispersive All-Pass filters vectorized via `ARM NEON` / `Intel SSE`.
-* **3-Port Series WDF Junction & XLR Transformers**: *Wave Digital Filter (WDF)* modeling of the driver stage (`120 Ω` source, `10 µF` coupling cap, and `22 mH` driver coil inductance), paired with **Langevin magnetic hysteresis** running at **4x oversampling** for alias-free saturation.
-* **NE5532 Op-Amp Dynamics**: Models *Slew Rate Limiting*, *Power Supply Rail Sag* (`±20 V`), and thermal junction drift.
-* **Tube Acoustics, Pickup Coils & Noise Floor**: Output pickup coil RLC resonance (`3.6 kHz`), internal 4-foot PVC tube resonator (`140 Hz`), mechanical crosstalk (`2%`), and calibrated **Analog Noise** down to `-65 dB` with `50 Hz` UK mains hum.
-* **Studio Workflow**: **6 built-in factory presets**, post-reverb **Low Cut** (`40–500 Hz`) & **High Cut** (`1.5–12 kHz`) filters, **`SmoothedValue` (20 ms)** parameter smoothing, and real-time **Spring Crash [C1]** triggerable via GUI, DAW automation, or **MIDI Note 36**.
+### Circuit & Physical Modeling Features (v1.5.0 Architecture)
+* **Dense All-Pass Diffusion & 4×4 Householder FDN Matrix**: 6-stage input All-Pass diffuser network feeding a 4×4 unitary Householder Feedback Delay Network with per-line All-Pass coil dispersion for lush, continuous spring tails without slapback artifacts.
+* **Acoustic RT₆₀ Calibration & Exponential Damping**: True logarithmic **Spring Decay** (`0.5 s` to `4.8 s`) paired with an exponential high-frequency **Damping** curve.
+* **Chaotic Quadratic Spring Crash [C1]**: Dual-frequency chaotic modulation (`19.3 Hz` + `31.7 Hz`) with soft quadratic attack envelope and bandpass filtering emulating elastic coil collisions inside the 4-foot PVC enclosure (triggerable via GUI, DAW automation, or **MIDI Note 36**).
+* **3-Port Series WDF Junction & XLR Transformers**: *Wave Digital Filter (WDF)* modeling of the driver stage (`120 Ω` source, `10 µF` coupling cap, and `22 mH` driver coil inductance), paired with **Langevin magnetic hysteresis** at **4x oversampling** and **NE5532** dynamics (*Slew Rate* + `±20 V` *Rail Sag*).
+* **Studio Workflow & CPU Optimization**: **6 built-in factory presets**, post-reverb **Low Cut** (`40–500 Hz`) & **High Cut** (`1.5–12 kHz`) filters, **`SmoothedValue` (20 ms)** parameter smoothing, calibrated **Analog Noise** (`-65 dB` / `50 Hz`), and zero-loss Padé/Lambert math optimizations.
 
 ## Licence / License
 Distribué sous licence **GNU General Public License v3.0 (GPLv3)** — voir le fichier [LICENSE](LICENSE).
